@@ -8,6 +8,7 @@ import dao.exceptions.NonexistentEntityException;
 import dao.exceptions.PreexistingEntityException;
 import dao.exceptions.RollbackFailureException;
 import entidades.TbOrganizacion;
+import entidades.TbOrganizacionPK;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -15,6 +16,7 @@ import java.io.Serializable;
 import jakarta.persistence.Query;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.Persistence;
+import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.UserTransaction;
@@ -54,7 +56,7 @@ public class TbOrganizacionJpaController implements Serializable {
             } catch (Exception re) {
                 throw new RollbackFailureException("An error occurred attempting to roll back the transaction.", re);
             }
-            if (findTbOrganizacion(tbOrganizacion.getIdOrganizacion()) != null) {
+            if (findTbOrganizacion(new TbOrganizacionPK(tbOrganizacion.getIdOrganizacion(), tbOrganizacion.getLocale())) != null) {
                 throw new PreexistingEntityException("TbOrganizacion " + tbOrganizacion + " already exists.", ex);
             }
             throw ex;
@@ -80,7 +82,7 @@ public class TbOrganizacionJpaController implements Serializable {
             }
             String msg = ex.getLocalizedMessage();
             if (msg == null || msg.length() == 0) {
-                Integer id = tbOrganizacion.getIdOrganizacion();
+                TbOrganizacionPK id = new TbOrganizacionPK(tbOrganizacion.getIdOrganizacion(), tbOrganizacion.getLocale());
                 if (findTbOrganizacion(id) == null) {
                     throw new NonexistentEntityException("The tbOrganizacion with id " + id + " no longer exists.");
                 }
@@ -93,7 +95,7 @@ public class TbOrganizacionJpaController implements Serializable {
         }
     }
 
-    public void destroy(Integer id) throws NonexistentEntityException, RollbackFailureException, Exception {
+    public void destroy(TbOrganizacionPK id) throws NonexistentEntityException, RollbackFailureException, Exception {
         EntityManager em = null;
         try {
             utx.begin();
@@ -121,7 +123,7 @@ public class TbOrganizacionJpaController implements Serializable {
         }
     }
 
-    public List<TbOrganizacion> findTbOrganizacionEntities() {
+    public List<TbOrganizacion> findTbOrganizacionEntities(String locale) {
         return findTbOrganizacionEntities(true, -1, -1);
     }
 
@@ -145,7 +147,7 @@ public class TbOrganizacionJpaController implements Serializable {
         }
     }
 
-    public TbOrganizacion findTbOrganizacion(Integer id) {
+    public TbOrganizacion findTbOrganizacion(TbOrganizacionPK id) {
         EntityManager em = getEntityManager();
         try {
             return em.find(TbOrganizacion.class, id);
@@ -166,5 +168,48 @@ public class TbOrganizacionJpaController implements Serializable {
             em.close();
         }
     }
-    
+
+    public List<TbOrganizacion> findTbOrganizacionByLocale(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbOrganizacion> query = em.createQuery(
+                    "SELECT t FROM TbOrganizacion t WHERE t.locale = :locale ORDER BY t.descOrganizacion",
+                    TbOrganizacion.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<TbOrganizacion> findTbOrganizacionEntitiesByLocale(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbOrganizacion> query = em.createQuery(
+                    "SELECT t FROM TbOrganizacion t WHERE t.locale = :locale ORDER BY t.idOrganizacion",
+                    TbOrganizacion.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public TbOrganizacion findTbOrganizacionByIdOrganizacionAndLocale(Integer idOrganizacion, String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbOrganizacion> query = em.createQuery(
+                    "SELECT t FROM TbOrganizacion t WHERE t.idOrganizacion = :idOrganizacion AND t.locale = :locale",
+                    TbOrganizacion.class
+            );
+            query.setParameter("idOrganizacion", idOrganizacion);
+            query.setParameter("locale", locale);
+            return query.getResultStream().findFirst().orElse(null);
+        } finally {
+            em.close();
+        }
+    }
+
 }

@@ -9,6 +9,7 @@ import dao.exceptions.PreexistingEntityException;
 import dao.exceptions.RollbackFailureException;
 import entidades.TbModalidadEstancia;
 import entidades.TbTarifa;
+import entidades.TbTarifaPK;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -16,6 +17,7 @@ import java.io.Serializable;
 import jakarta.persistence.Query;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.Persistence;
+import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -57,7 +59,7 @@ public class TbTarifaJpaController implements Serializable {
             } catch (Exception re) {
                 throw new RollbackFailureException("An error occurred attempting to roll back the transaction.", re);
             }
-            if (findTbTarifa(tbTarifa.getIdTarifa()) != null) {
+            if (findTbTarifa(new TbTarifaPK(tbTarifa.getIdTarifa(), tbTarifa.getLocale())) != null) {
                 throw new PreexistingEntityException("TbTarifa " + tbTarifa + " already exists.", ex);
             }
             throw ex;
@@ -83,7 +85,7 @@ public class TbTarifaJpaController implements Serializable {
             }
             String msg = ex.getLocalizedMessage();
             if (msg == null || msg.length() == 0) {
-                Integer id = tbTarifa.getIdTarifa();
+                TbTarifaPK id = new TbTarifaPK(tbTarifa.getIdTarifa(), tbTarifa.getLocale());
                 if (findTbTarifa(id) == null) {
                     throw new NonexistentEntityException("The tbTarifa with id " + id + " no longer exists.");
                 }
@@ -96,7 +98,7 @@ public class TbTarifaJpaController implements Serializable {
         }
     }
 
-    public void destroy(Integer id) throws NonexistentEntityException, RollbackFailureException, Exception {
+    public void destroy(TbTarifaPK id) throws NonexistentEntityException, RollbackFailureException, Exception {
         EntityManager em = null;
         try {
             utx.begin();
@@ -148,10 +150,53 @@ public class TbTarifaJpaController implements Serializable {
         }
     }
 
-    public TbTarifa findTbTarifa(Integer id) {
+    public TbTarifa findTbTarifa(TbTarifaPK id) {
         EntityManager em = getEntityManager();
         try {
             return em.find(TbTarifa.class, id);
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<TbTarifa> findTbTarifaByLocale(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbTarifa> query = em.createQuery(
+                    "SELECT t FROM TbTarifa t WHERE t.locale = :locale ORDER BY t.descTarifa",
+                    TbTarifa.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<TbTarifa> findTbTarifaEntitiesByLocale(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbTarifa> query = em.createQuery(
+                    "SELECT t FROM TbTarifa t WHERE t.locale = :locale ORDER BY t.idTarifa",
+                    TbTarifa.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public TbTarifa findTbTarifaByIdTarifaAndLocale(Integer idTarifa, String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbTarifa> query = em.createQuery(
+                    "SELECT t FROM TbTarifa t WHERE t.idTarifa = :idTarifa AND t.locale = :locale",
+                    TbTarifa.class
+            );
+            query.setParameter("idTarifa", idTarifa);
+            query.setParameter("locale", locale);
+            return query.getResultStream().findFirst().orElse(null);
         } finally {
             em.close();
         }

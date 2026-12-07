@@ -8,10 +8,12 @@ import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
 import jakarta.persistence.NamedQueries;
 import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import java.io.Serializable;
+import java.util.Objects;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlRootElement;
@@ -22,11 +24,13 @@ import jakarta.xml.bind.annotation.XmlRootElement;
  */
 @Entity
 @Table(name = "tb_ocupacion")
+@IdClass(TbOcupacionPK.class)
 @XmlRootElement
 @NamedQueries({
     @NamedQuery(name = "TbOcupacion.findAll", query = "SELECT t FROM TbOcupacion t"),
     @NamedQuery(name = "TbOcupacion.findByIdOcupacion", query = "SELECT t FROM TbOcupacion t WHERE t.idOcupacion = :idOcupacion"),
-    @NamedQuery(name = "TbOcupacion.findByDescOcupacion", query = "SELECT t FROM TbOcupacion t WHERE t.descOcupacion = :descOcupacion")})
+    @NamedQuery(name = "TbOcupacion.findByDescOcupacion", query = "SELECT t FROM TbOcupacion t WHERE t.descOcupacion = :descOcupacion"),
+    @NamedQuery(name = "TbOcupacion.findByLocale", query = "SELECT t FROM TbOcupacion t WHERE t.locale = :locale")})
 public class TbOcupacion implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -40,6 +44,12 @@ public class TbOcupacion implements Serializable {
     @Size(min = 1, max = 40)
     @Column(name = "desc_ocupacion")
     private String descOcupacion;
+    @Id
+    @Basic(optional = false)
+    @NotNull
+    @Size(min = 1, max = 5)
+    @Column(name = "locale")
+    private String locale;
 
     public TbOcupacion() {
     }
@@ -51,6 +61,12 @@ public class TbOcupacion implements Serializable {
     public TbOcupacion(Integer idOcupacion, String descOcupacion) {
         this.idOcupacion = idOcupacion;
         this.descOcupacion = descOcupacion;
+    }
+
+    public TbOcupacion(Integer idOcupacion, String descOcupacion, String locale) {
+        this.idOcupacion = idOcupacion;
+        this.descOcupacion = descOcupacion;
+        this.locale = locale;
     }
 
     public Integer getIdOcupacion() {
@@ -69,29 +85,31 @@ public class TbOcupacion implements Serializable {
         this.descOcupacion = descOcupacion;
     }
 
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
+    }
+
     @Override
     public int hashCode() {
-        int hash = 0;
-        hash += (idOcupacion != null ? idOcupacion.hashCode() : 0);
-        return hash;
+        return Objects.hash(idOcupacion, locale);
     }
 
     @Override
     public boolean equals(Object object) {
-        // TODO: Warning - this method won't work in the case the id fields are not set
-        if (!(object instanceof TbOcupacion)) {
+        if (!(object instanceof TbOcupacion other)) {
             return false;
         }
-        TbOcupacion other = (TbOcupacion) object;
-        if ((this.idOcupacion == null && other.idOcupacion != null) || (this.idOcupacion != null && !this.idOcupacion.equals(other.idOcupacion))) {
-            return false;
-        }
-        return true;
+        return Objects.equals(this.idOcupacion, other.idOcupacion)
+                && Objects.equals(this.locale, other.locale);
     }
 
     @Override
     public String toString() {
-        return "entidades.TbOcupacion[ idOcupacion=" + idOcupacion + " ]";
+        return "entidades.TbOcupacion[ idOcupacion=" + idOcupacion + ", locale=" + locale + " ]";
     }
     
 }

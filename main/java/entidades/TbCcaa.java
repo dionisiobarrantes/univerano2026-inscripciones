@@ -1,50 +1,55 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+// ... existing code ...
 package entidades;
 
-import jakarta.persistence.Basic;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.NamedQueries;
-import jakarta.persistence.NamedQuery;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.io.Serializable;
+import java.util.Objects ;
 
 /**
  *
  * @author dioni
  */
-@Entity (name="TbCcaa")
+@Entity(name = "TbCcaa")
 @Table(name = "tb_ccaa")
+@IdClass(TbCcaaPK.class)
 @NamedQueries({
-    @NamedQuery(name = "TbCcaa.findAll", query = "SELECT t FROM TbCcaa t"),
-    @NamedQuery(name = "TbCcaa.findByIdCcaa", query = "SELECT t FROM TbCcaa t WHERE t.idCcaa = :idCcaa"),
-    @NamedQuery(name = "TbCcaa.findByDescCcaa", query = "SELECT t FROM TbCcaa t WHERE t.descCcaa = :descCcaa")})
+        @NamedQuery(name = "TbCcaa.findAll", query = "SELECT t FROM TbCcaa t"),
+        @NamedQuery(name = "TbCcaa.findByIdCcaa", query = "SELECT t FROM TbCcaa t WHERE t.idCcaa = :idCcaa"),
+        @NamedQuery(name = "TbCcaa.findByDescCcaa", query = "SELECT t FROM TbCcaa t WHERE t.descCcaa = :descCcaa"),
+        @NamedQuery(name = "TbCcaa.findByLocale", query = "SELECT t FROM TbCcaa t WHERE t.locale = :locale")
+})
 public class TbCcaa implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
     @Id
     @Basic(optional = false)
     @Column(name = "id_ccaa")
     private Integer idCcaa;
+
     @Basic(optional = false)
     @Column(name = "desc_ccaa")
     private String descCcaa;
 
+    @Id
+    @Basic(optional = false)
+    @Column(name = "locale")
+    private String locale;
+
     public TbCcaa() {
     }
 
-    public TbCcaa(Integer idCcaa) {
-        this.idCcaa = idCcaa;
-    }
 
-    public TbCcaa(Integer idCcaa, String descCcaa) {
+
+    public TbCcaa( Integer idCcaa, String descCcaa, String locale) {
+
         this.idCcaa = idCcaa;
         this.descCcaa = descCcaa;
+        this.locale = locale;
     }
+
+
 
     public Integer getIdCcaa() {
         return idCcaa;
@@ -62,29 +67,31 @@ public class TbCcaa implements Serializable {
         this.descCcaa = descCcaa;
     }
 
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
+    }
+
+
     @Override
     public int hashCode() {
-        int hash = 0;
-        hash += (idCcaa != null ? idCcaa.hashCode() : 0);
-        return hash;
+        return Objects.hash(idCcaa, locale);
     }
 
     @Override
     public boolean equals(Object object) {
-        // TODO: Warning - this method won't work in the case the id fields are not set
-        if (!(object instanceof TbCcaa)) {
+        if (!(object instanceof TbCcaa other)) {
             return false;
         }
-        TbCcaa other = (TbCcaa) object;
-        if ((this.idCcaa == null && other.idCcaa != null) || (this.idCcaa != null && !this.idCcaa.equals(other.idCcaa))) {
-            return false;
-        }
-        return true;
+        return Objects.equals(this.idCcaa, other.idCcaa)
+                && Objects.equals(this.locale, other.locale);
     }
 
     @Override
     public String toString() {
-        return "TbCcaa[ idCcaa=" + idCcaa + " ]";
+        return "TbCcaa[ idCcaa=" + idCcaa + ", locale=" + locale + " ]";
     }
-    
 }

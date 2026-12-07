@@ -6,55 +6,44 @@ package controlador;
  */
 
 import dao.InscripcionesJpaController;
-import dao.TbCamasJpaController;
 import dao.TbCcaaJpaController;
 import dao.TbModalidadEstanciaJpaController;
 import dao.TbOcupacionJpaController;
 import dao.TbOrganizacionJpaController;
-import dao.TbOrientacionAlimentarioJpaController;
+import dao.TbOrientacionAlimentariaJpaController;
 import dao.TbPreciosJpaController;
 import dao.TbTarifaJpaController;
-import dao.VistaPreciosJpaController;
 import entidades.Inscripciones;
 import entidades.TbCcaa;
 import entidades.TbModalidadEstancia;
 import entidades.TbOcupacion;
 import entidades.TbOrganizacion;
-import entidades.TbOrientacionAlimentario;
+import entidades.TbOrientacionAlimentaria;
 import entidades.TbPrecios;
 import entidades.TbTarifa;
 import entidades.VistaPrecios;
 import jakarta.ejb.EJB;
 import jakarta.inject.Named;
-import jakarta.enterprise.context.Dependent;
 import jakarta.enterprise.context.SessionScoped;
-import jakarta.enterprise.context.RequestScoped;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.context.FacesContext;
-import jakarta.faces.view.ViewScoped;
 
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.criteria.CriteriaQuery;
+
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.*;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+
 import jakarta.mail.MessagingException;
 //import jakarta.servlet.http.HttpServletRequest;
-import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Arrays;
-import java.util.ResourceBundle;
 
 
 /**
@@ -73,8 +62,12 @@ public class NewJSFManagedBean implements Serializable
 @PersistenceContext(unitName = "my_persistence_unit")   
 
 @EJB TbCcaaJpaController ccaaDAO;
-@EJB TbOrientacionAlimentarioJpaController orientacionAlimentariaDAO;
-@EJB InscripcionesJpaController inscripcionDAO;
+@EJB
+TbOrientacionAlimentariaJpaController orientacionAlimentariaDAO;
+    @EJB InscripcionesJpaController inscripcionDAO;
+    public InscripcionesJpaController getInscripcionDAO() {
+        return inscripcionDAO;
+    }
 @EJB TbOcupacionJpaController ocupacionDAO;
 @EJB TbOrganizacionJpaController organizacionDAO;      
 @EJB TbModalidadEstanciaJpaController modalidadEstanciaDAO;     
@@ -85,7 +78,7 @@ public class NewJSFManagedBean implements Serializable
     SendMailTLS correoConfirmacion; // El servidor lo crea por ti
 
 TbCcaa ccaa;
-TbOrientacionAlimentario orientacionAlimentaria;
+TbOrientacionAlimentaria orientacionAlimentaria;
 TbOcupacion ocupacion;
 TbOrganizacion organizacion;
 TbTarifa tarifa;
@@ -93,7 +86,7 @@ TbModalidadEstancia modalidadEstancia;
 TbPrecios precios;
 
 List<TbCcaa> listaCCAA;    
-List<TbOrientacionAlimentario> listaOrientacionAlimentaria;
+List<TbOrientacionAlimentaria> listaOrientacionAlimentaria;
 List<TbOcupacion> listaOcupaciones;
 List<TbOrganizacion> listaOrganizacion;
  
@@ -148,7 +141,11 @@ List<VistaPrecios>  listaVistaPrecios;
     }
 
     public List<TbOcupacion> getListaOcupaciones() {
-        listaOcupaciones = ocupacionDAO.findTbOcupacionEntities();
+        String locale = FacesContext.getCurrentInstance()
+                .getViewRoot()
+                .getLocale()
+                .getLanguage();
+        listaOcupaciones = ocupacionDAO.findTbOcupacionEntities(locale);
         return listaOcupaciones;
     }
 
@@ -157,7 +154,12 @@ List<VistaPrecios>  listaVistaPrecios;
     }
 
     public List<TbOrganizacion> getListaOrganizacion() {
-         listaOrganizacion = organizacionDAO.findTbOrganizacionEntities();
+        String locale = FacesContext.getCurrentInstance()
+                .getViewRoot()
+                .getLocale()
+                .getLanguage();
+
+         listaOrganizacion = organizacionDAO.findTbOrganizacionEntitiesByLocale(locale);
         return listaOrganizacion;
     }
 
@@ -177,22 +179,31 @@ List<VistaPrecios>  listaVistaPrecios;
 
     public List<TbCcaa> muestraCCAA() {
 
-        listaCCAA = ccaaDAO.findTbCcaaEntities();
+        String locale = FacesContext.getCurrentInstance()
+                .getViewRoot()
+                .getLocale()
+                .getLanguage();
+
+        listaCCAA = ccaaDAO.findTbCcaaEntitiesByLocale(locale);
 
         return listaCCAA;
     }
 
-    public List<TbOrientacionAlimentario> getListaOrientacionAlimentaria() {
+    public List<TbOrientacionAlimentaria> getListaOrientacionAlimentaria() {
         return listaOrientacionAlimentaria;
     }
 
-    public void setListaOrientacionAlimentaria(List<TbOrientacionAlimentario> listaOrientacionAlimentaria) {
+    public void setListaOrientacionAlimentaria(List<TbOrientacionAlimentaria> listaOrientacionAlimentaria) {
         this.listaOrientacionAlimentaria = listaOrientacionAlimentaria;
     }
  
-    public List<TbOrientacionAlimentario> muestraOrientacionAlimentaria() {
+    public List<TbOrientacionAlimentaria> muestraOrientacionAlimentaria() {
 
-        listaOrientacionAlimentaria = orientacionAlimentariaDAO.findTbOrientacionAlimentarioEntities();
+        String locale = FacesContext.getCurrentInstance()
+                .getViewRoot()
+                .getLocale()
+                .getLanguage();
+        listaOrientacionAlimentaria = orientacionAlimentariaDAO.findTbOrientacionAlimentariaEntitiesByLocale(locale);
 
         return listaOrientacionAlimentaria;
     }
@@ -245,34 +256,41 @@ List<VistaPrecios>  listaVistaPrecios;
         this.listaDias = listaDias;
     }
 
-  public Short calculaImporte() throws IOException,MessagingException {
-     
-        ResourceBundle bundle = ResourceBundle.getBundle("resources.mensajes", FacesContext.getCurrentInstance().getViewRoot().getLocale());
-        String valuekeyFechaLimite = bundle.getString("fecha_limite");      
-       if ((inscripcionActual.getModalidadEstancia() == 1 ) 
-               || (inscripcionActual.getModalidadEstancia() == 2 )
-                || (inscripcionActual.getModalidadEstancia() == 6 )
-                || (inscripcionActual.getModalidadEstancia() == 9 )
-                || (inscripcionActual.getModalidadEstancia() == 10 )
-                || (inscripcionActual.getModalidadEstancia() == 13 )
-                || (inscripcionActual.getModalidadEstancia() == 14 )
-                || (inscripcionActual.getModalidadEstancia() == 15 )
-                || (inscripcionActual.getModalidadEstancia() == 16 )
-                || (inscripcionActual.getModalidadEstancia() == 17 )
-               
-               )
+  public Short calculaImporte() throws IOException, MessagingException {
+      return calculaImporte(this.inscripcionActual);
+  }
+           public Short calculaImporte(Inscripciones inscripcionActual) throws IOException, MessagingException {
+               return calculaImporte(inscripcionActual, this.listaDias);
+           }
+
+  public Short calculaImporte(Inscripciones inscripcionActual, List<String> listaDiasParam) throws IOException, MessagingException {
+
+        ResourceBundle bundle;
+        try {
+            bundle = ResourceBundle.getBundle("resources.mensajes", FacesContext.getCurrentInstance().getViewRoot().getLocale());
+        } catch (Exception e) {
+            bundle = ResourceBundle.getBundle("resources.mensajes");
+        }
+        String valuekeyFechaLimite = bundle.getString("fecha_limite");
+      List<String> listaDiasCalcular = listaDiasParam;
+        if ((inscripcionActual.getModalidadEstancia() != 3 )
+              && (inscripcionActual.getModalidadEstancia() != 4 )
+              && (inscripcionActual.getModalidadEstancia() != 5 )
+              && (inscripcionActual.getModalidadEstancia() != 7 )
+              && (inscripcionActual.getModalidadEstancia() != 8 )
+              && (inscripcionActual.getModalidadEstancia() != 11 ))
        {
        
        String[] array = new String[]{"T"};
-       listaDias = Arrays.asList(array);
+           listaDiasCalcular = Arrays.asList(array);
        }
-       if (listaDias.isEmpty())
+       if (listaDiasCalcular == null || listaDiasCalcular.isEmpty())
        {     
        inscripcionActual.setDuracionEstancia("[1..5]");   
        }
        else
        { 
-        inscripcionActual.setDuracionEstancia(listaDias.toString());  
+        inscripcionActual.setDuracionEstancia(listaDiasCalcular.toString());
              
        }    
        List<Predicate> predicates = new ArrayList<Predicate>();        
@@ -287,22 +305,23 @@ List<VistaPrecios>  listaVistaPrecios;
          } catch (ParseException e) {
              e.printStackTrace();
          }
-       if (inscripcionActual.getModalidadEstancia().shortValue()> 0)
+       if (inscripcionActual.getModalidadEstancia() != null && inscripcionActual.getModalidadEstancia().shortValue()> 0)
         {
        if (fecha_limite.compareTo(inscripcionActual.getFechaInscripcion())== -1) antes_despues = 1 ;
         else antes_despues=0 ;
         }
        listaSalida = muestraPrecios(inscripcionActual.getModalidadEstancia(),inscripcionActual.getTarifa(),antes_despues);
        
-      if (listaSalida.isEmpty())
+      if (listaSalida == null || listaSalida.isEmpty())
              importe_calculado = 0;
         else
         {    
         salida = listaSalida.get(0);
-        if (inscripcionActual.getDuracionEstancia().equals("[T]"))
+        if (inscripcionActual.getDuracionEstancia() != null && inscripcionActual.getDuracionEstancia().equals("[T]"))
            inscripcionActual.setImporteTotal((short)salida.getPrecio());
         else{ 
-           inscripcionActual.setImporteTotal((short)(salida.getPrecio()*(short) listaDias.size()));
+           int numDias = (listaDiasCalcular != null) ? listaDiasCalcular.size() : 0;
+           inscripcionActual.setImporteTotal((short)(salida.getPrecio()*(short) numDias));
            
 //          if (inscripcionActual.getModalidadEstancia().equals(5))
 //          {   
@@ -319,8 +338,8 @@ List<VistaPrecios>  listaVistaPrecios;
       return importe_calculado;
      }
     public List<TbModalidadEstancia> muestraModalidadEstancia() {
- //       listaModalidadEstancia = modalidadEstanciaDAO.findTbModalidadEstanciaEntities(); 
-       listaModalidadEstancia = modalidadEstanciaDAO.findAllVisibles(); 
+        String locale = FacesContext.getCurrentInstance().getViewRoot().getLocale().getLanguage();
+        listaModalidadEstancia = modalidadEstanciaDAO.findAllVisibles(locale); 
         this.listaModalidadEstancia = listaModalidadEstancia;
         return listaModalidadEstancia;
     }
@@ -339,7 +358,11 @@ List<VistaPrecios>  listaVistaPrecios;
     }
     public List<TbTarifa> getListaTarifa() {
         if (listaTarifa == null) {
-            listaTarifa = tarifaDAO.findAllVisibles();
+            String locale = FacesContext.getCurrentInstance()
+                    .getViewRoot()
+                    .getLocale()
+                    .getLanguage();
+            listaTarifa = tarifaDAO.findTbTarifaByLocale(locale);
         }
         return listaTarifa;
     }
@@ -351,60 +374,93 @@ List<VistaPrecios>  listaVistaPrecios;
     public void setImporte_calculado(Short importe_calculado) {
         this.importe_calculado = importe_calculado;
     }
-    
+
+
     public String execute() throws Exception {
-        HttpServletRequest request = (HttpServletRequest) FacesContext.getCurrentInstance().getExternalContext().getRequest();
-        Boolean isResponseCorrect = Boolean.FALSE;
-        Boolean noHayDuplicados = Boolean.TRUE;
+        // Obtener sesión HTTP (necesaria para validar CAPTCHA)
+        HttpServletRequest request = (HttpServletRequest) FacesContext.getCurrentInstance()
+                .getExternalContext().getRequest();
+        jakarta.servlet.http.HttpSession session = request.getSession();
         
-       
-      
-        jakarta.servlet.http.HttpSession session = (jakarta.servlet.http.HttpSession) request.getSession();
-        String parm = validate;
-        String c = (String) session.getAttribute(MyCaptcha.CAPTCHA_KEY);
-        if (parm.equals(c)) 
-        {
-            inscripcionActual.setImporteTotal(this.calculaImporte());
-            noHayDuplicados = inscripcionDAO.doInscripcionesDuplicadosCount(inscripcionActual.getDniNie(), inscripcionActual.getDuracionEstancia(), inscripcionActual.getModalidadEstancia()) ;
-            if (noHayDuplicados)
-            {    
+        // Validar CAPTCHA con el nuevo método mejorado
+        MyCaptcha.ValidationResult result = MyCaptcha.validate(session, validate);
+        
+        if (result != MyCaptcha.ValidationResult.SUCCESS) {
+            // CAPTCHA inválido: mostrar mensaje de error
+            FacesContext facesContext = FacesContext.getCurrentInstance();
+            FacesMessage captchaMessage = new FacesMessage(
+                FacesMessage.SEVERITY_ERROR,
+                "Error de CAPTCHA",
+                result.getMessage()
+            );
+            facesContext.addMessage(null, captchaMessage);
+            return null;
+        }
+        
+        // CAPTCHA válido: calcular importe
+        inscripcionActual.setImporteTotal(this.calculaImporte());
+        
+        // Verificar inscripciones duplicadas
+        Boolean noHayDuplicados = inscripcionDAO.doInscripcionesDuplicadosCount(
+            inscripcionActual.getDniNie(), 
+            inscripcionActual.getDuracionEstancia(), 
+            inscripcionActual.getModalidadEstancia()
+        );
+        
+        if (noHayDuplicados) {
+            // No hay duplicados: guardar inscripción
             this.doGuardarInscripcion();
             return "confirmacion";
+        } else {
+            // Hay duplicados: mostrar mensaje de error
+            FacesContext facesContext = FacesContext.getCurrentInstance();
+            FacesMessage hayDuplicados = new FacesMessage(
+                "Ya existe una inscripción con el mismo DNI, modalidad de estancia y duración"
+            );
+            facesContext.addMessage("ficha_inscripcion:dniNie", hayDuplicados);
+            return null;
+        }
+    }
+    public String doGuardarInscripcion() throws IOException, MessagingException, jakarta.mail.MessagingException, Exception {
+        return doGuardarInscripcion(this.inscripcionActual);
+    }
+
+    public String doGuardarInscripcion(Inscripciones inscripcion) throws IOException, MessagingException, jakarta.mail.MessagingException, Exception {
+        Locale locale;
+        FacesContext facesContext = FacesContext.getCurrentInstance();
+        if (facesContext != null) {
+            locale = facesContext.getExternalContext().getRequestLocale();
+        } else {
+            locale = new Locale("es");
+        }
+        return doGuardarInscripcion(inscripcion, locale);
+    }
+
+    public String doGuardarInscripcion(Inscripciones inscripcion, Locale locale) throws IOException, MessagingException, jakarta.mail.MessagingException, Exception {
+
+        inscripcion.setEstado(1);
+        inscripcion.setImportePagado("0");
+        inscripcionDAO.create(inscripcion);
+
+        // El envío de correo se ha movido/duplicado en DatosResource para el API REST.
+        // Para JSF se mantiene aquí si es necesario, pero evitamos duplicar si detectamos que viene de REST
+        // O mejor, delegamos el envío a un método que DatosResource también pueda usar si no quiere duplicar lógica.
+        
+        // Si FacesContext es null, asumimos que viene de REST y DatosResource se encarga del correo
+        if (FacesContext.getCurrentInstance() != null) {
+            try {
+                System.out.println("Enviando correo desde ManagedBean (JSF Context)");
+                correoConfirmacion.enviaCorreo(inscripcion.getIdInscripcion().toString(), inscripcion.getCorreoElectronico(), inscripcion.getImporteTotal().toString(), locale);
+                setCorreoElectronico2("");
+            } catch (IOException e) {
+                System.out.println("Error en envio de correo");
+                throw new AuthenticationFailedException("Connect failed", e);
             }
-            else 
-            {
-             FacesContext facesContext = FacesContext.getCurrentInstance();
-             FacesMessage hayDuplicados = new FacesMessage("Ya existe una inscripción con el mismo DNI, modalidad de estancia y duracion");
-             facesContext.addMessage("ficha_inscripcion:dniNie", hayDuplicados);
-                return "inscripcion";
+        } else {
+            System.out.println("ManagedBean: Detectado contexto no-JSF. El llamador debe gestionar el envío de correo si es necesario.");
         }
-    }
-        return "inscripcion";
-    }
-        public String doGuardarInscripcion() throws IOException,MessagingException, jakarta.mail.MessagingException, Exception{
-         
-            
-  
-        inscripcionActual.setEstado(1);
-        inscripcionActual.setImportePagado("0");
-        inscripcionDAO.create(inscripcionActual);
         
-        try{
-        HttpServletRequest request = (HttpServletRequest) FacesContext.getCurrentInstance().getExternalContext().getRequest();
-        jakarta.servlet.http.HttpSession session = (jakarta.servlet.http.HttpSession) request.getSession();
-            
-//        SendMailTLS correoConfirmacion = new SendMailTLS(FacesContext.getCurrentInstance().getExternalContext().getRequestLocale()); 
-        System.out.println(inscripcionActual.getIdInscripcion());
-        correoConfirmacion.enviaCorreo(inscripcionActual.getIdInscripcion().toString(), inscripcionActual.getCorreoElectronico(), inscripcionActual.getImporteTotal().toString(),FacesContext.getCurrentInstance().getExternalContext().getRequestLocale() );
-        setCorreoElectronico2(""); 
-        
-        }
-        catch(IOException e)
-                {
-                    System.out.println("Error en envio de correo");
-                    throw new AuthenticationFailedException("Connect failed", e);
-                }
-        return "confirmacion" ;  
+        return "confirmacion";
     }
 
            public TbTarifa getTarifa() {

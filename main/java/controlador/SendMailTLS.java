@@ -48,6 +48,8 @@ public class SendMailTLS {
     @Resource(lookup = "java:app/mail/universidadSession")
     private Session session;
 
+    @jakarta.inject.Inject
+    private ServletContext servletContext;
 
 //String username = "universidadverano.anticapitalistas.org";
 //String password = "Democrito";
@@ -75,14 +77,27 @@ public class SendMailTLS {
     }
 
     public void enviaCorreo(String texto, String correo_electronico, String importe, Locale lang) throws IOException, AddressException, MessagingException {
-
-        ResourceBundle bundle = ResourceBundle.getBundle("resources.mensajes", FacesContext.getCurrentInstance().getViewRoot().getLocale());
+        System.out.println("[DEBUG_LOG] SendMailTLS: Entrando en enviaCorreo");
+        ResourceBundle bundle;
+        FacesContext facesContext = FacesContext.getCurrentInstance();
+        System.out.println("[DEBUG_LOG] SendMailTLS: FacesContext es " + (facesContext == null ? "NULL" : "NOT NULL"));
+        
+        try {
+            if (facesContext != null && facesContext.getViewRoot() != null) {
+                bundle = ResourceBundle.getBundle("resources.mensajes", facesContext.getViewRoot().getLocale());
+            } else {
+                // Forzar locale español si lang es null o problemático, 
+                // asegurando que ResourceBundle.getBundle no falle.
+                Locale targetLocale = (lang != null) ? lang : new Locale("es");
+                bundle = ResourceBundle.getBundle("resources.mensajes", targetLocale);
+            }
+            System.out.println("[DEBUG_LOG] SendMailTLS: ResourceBundle cargado para locale: " + bundle.getLocale());
+        } catch (Exception e) {
+            System.err.println("[DEBUG_LOG] SendMailTLS: Error cargando ResourceBundle: " + e.getMessage());
+            throw e;
+        }
 
         String valuekeyMensconfirmacion1 = bundle.getString("mens_confirmacion1");
-
-        System.out.println("€€€€€€€€€€€€€€€€€€€€€€€€");
-        //System.out.println(valuekeyMensconfirmacion1);
-        System.out.println("€€€€€€€€€€€€€€€€€€€€€€€€");
         String valuekeyMensconfirmacion2 = bundle.getString("mens_confirmacion2");
         String valuekeyMensconfirmacion3 = bundle.getString("mens_confirmacion3");
         String valuekeyMensconfirmacion4 = bundle.getString("mens_confirmacion4");
@@ -90,13 +105,10 @@ public class SendMailTLS {
         String valuekeyIBAN = bundle.getString("IBAN");
         String valuekeyConvocatoria = bundle.getString("convocatoria");
 
-        //username = "universidadverano.anticapitalistas.org";
-        //password = "Democrito";
-
+        System.out.println("[DEBUG_LOG] SendMailTLS: Propiedades de correo configuradas");
         props.put("mail.smtp.host", "panel.anticapitalistas.org");
         props.put("mail.smtp.ssl.protocols", "TLSv1.2");
         props.setProperty("mail.smtp.port", "465");
-
         props.setProperty("mail.smtp.auth", "true");
         props.put("mail.smtp.socketFactory.port", "465");
         props.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
@@ -105,64 +117,81 @@ public class SendMailTLS {
         props.setProperty("mail.smtp.ssl.enable", "true");
         props.put("mail.smtp.starttls.enable", "true");
 
-
-        String lenguaje = lang.toString();
-
-        // Borrar todo el bloque de Authenticator y Session.getInstance(...)
-        // porque ya tenemos la variable 'session' inyectada arriba con @Resource
+        String lenguaje = (lang != null) ? lang.toString() : "es";
+        System.out.println("[DEBUG_LOG] SendMailTLS: Lenguaje (string representation) = " + lenguaje);
+        System.out.println("[DEBUG_LOG] SendMailTLS: Comprobando inyección de session...");
+        
+        if (session == null) {
+            System.err.println("[DEBUG_LOG] SendMailTLS: ERROR - La variable 'session' es NULL. La inyección @Resource falló.");
+            throw new MessagingException("JavaMail Session no inyectada");
+        }
+        System.out.println("[DEBUG_LOG] SendMailTLS: Session disponible");
 
         try {
-
             Message message = new MimeMessage(session);
-
-            //                        message.setFrom(new InternetAddress("contacto@unianticapi.info"));
             message.setFrom(new InternetAddress("universidadverano@anticapitalistas.org"));
-            message.setRecipients(Message.RecipientType.TO,
-                    InternetAddress.parse(correo_electronico));
-            message.addRecipient(Message.RecipientType.CC,
-                    new InternetAddress("universidadverano@anticapitalistas.org"));
-
-
-//message.setSubject("Confirmacion "+valuekeyConvocatoria);
+            message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(correo_electronico));
+            message.addRecipient(Message.RecipientType.CC, new InternetAddress("universidadverano@anticapitalistas.org"));
             message.setSubject("Confirmacion " + valuekeyConvocatoria);
+
             MimeBodyPart messageBodyPart = new MimeBodyPart();
-
-//                        messageBodyPart.setText(texto);
-            messageBodyPart.setText(valuekeyMensconfirmacion1 + texto + valuekeyMensconfirmacion5 + importe + " €." + valuekeyMensconfirmacion3 + valuekeyIBAN + valuekeyMensconfirmacion4);
-
-//                     + valuekeyIBAN + valuekeyMensconfirmacion4) ;        
-//			messageBodyPart.setText("Tu inscripción se ha realizado correctamente, tienes que indicar este número en la transferencia bancaria:"
-//				+ texto + " .El importe total de la inscripción, salvo error u omisión, es de "+ importe + " euros. Adjunto al presente mensaje te enviamos un fichero pdf con información de interés sobre la XIV Universidad de Verano." + "\r\n" + "La cuenta bancaria bancaria donde debes hacer el ingreso es: ES40 0081 0085 6500 0255 6859  Titular Asociación Anticapitalistas - Movimiento por el Poder popular\n" +
-//                              "\r\n" + "Si tienes papeles (DNI, pasaporte) no olvides traértelos contigo, no te olvides tampoco traer la tarjeta sanitaria.");
-
+            String bodyText = valuekeyMensconfirmacion1 + texto + valuekeyMensconfirmacion5 + importe + " €." + valuekeyMensconfirmacion3 + valuekeyIBAN + valuekeyMensconfirmacion4;
+            messageBodyPart.setText(bodyText);
+            System.out.println("[DEBUG_LOG] SendMailTLS: Cuerpo del mensaje preparado");
 
             Multipart multipart = new MimeMultipart();
             multipart.addBodyPart(messageBodyPart);
-            // Second part is attachment
+
             messageBodyPart = new MimeBodyPart();
+            String path3 = null;
+            if (facesContext != null) {
+                ServletContext servletContexto = (ServletContext) facesContext.getExternalContext().getContext();
+                path3 = servletContexto.getRealPath("") + "/ficheros/";
+                System.out.println("[DEBUG_LOG] SendMailTLS: Path desde FacesContext/ServletContext: " + path3);
+            } 
+            
+            if (path3 == null && servletContext != null) {
+                path3 = servletContext.getRealPath("") + "/ficheros/";
+                System.out.println("[DEBUG_LOG] SendMailTLS: Path desde inyección ServletContext: " + path3);
+            }
 
+            if (path3 == null || path3.contains("null")) {
+                path3 = path; 
+                System.out.println("[DEBUG_LOG] SendMailTLS: Path desde fallback (variable path): " + path3);
+            }
 
-            FacesContext contexto = FacesContext.getCurrentInstance();
-            ServletContext servletContexto = (ServletContext) contexto.getExternalContext().getContext();
+            // Normalizar separadores para Linux/Windows
+            path3 = path3.replace("\\", "/");
+            if (!path3.endsWith("/")) {
+                path3 += "/";
+            }
+            System.out.println("[DEBUG_LOG] SendMailTLS: Path final normalizado: " + path3);
 
-            String path3 = servletContexto.getRealPath("") + "/ficheros/";
+            String filename;
+            String nombreVisual;
 
-            String filename = path3 + "confirmacion_inscripcion.pdf";
-            String nombreVisual = "confirmacion_inscripcion.pdf";
+            String langCode = (lang != null) ? lang.getLanguage() : "es";
 
-
-            if (lenguaje.equals("eu")) {
+            if (langCode.equals("eu")) {
                 filename = path3 + "confirmacion_inscripcion_eu.pdf";
                 nombreVisual = "confirmacion_inscripcion_eu.pdf";
-            } else if (lenguaje.equals("ca")) {
+            } else if (langCode.equals("ca")) {
                 filename = path3 + "confirmacion_inscripcion_ca.pdf";
                 nombreVisual = "confirmacion_inscripcion_ca.pdf";
-            } else if (lenguaje.equals("gl")) {
+            } else if (langCode.equals("gl")) {
                 filename = path3 + "confirmacion_inscripcion_gl.pdf";
                 nombreVisual = "confirmacion_inscripcion_gl.pdf";
             } else {
                 filename = path3 + "confirmacion_inscripcion.pdf";
                 nombreVisual = "confirmacion_inscripcion.pdf";
+            }
+            
+            System.out.println("[DEBUG_LOG] SendMailTLS: Intentando adjuntar: " + filename);
+            java.io.File file = new java.io.File(filename);
+            if (!file.exists()) {
+                System.err.println("[DEBUG_LOG] SendMailTLS: ERROR - El archivo no existe: " + filename);
+            } else {
+                System.out.println("[DEBUG_LOG] SendMailTLS: Archivo encontrado (" + file.length() + " bytes)");
             }
 
             DataSource source = new FileDataSource(filename);
@@ -170,21 +199,18 @@ public class SendMailTLS {
             messageBodyPart.setFileName(nombreVisual);
             multipart.addBodyPart(messageBodyPart);
 
-            // Send the complete message parts
             message.setContent(multipart);
-
-            // message.addRecipient(Message.RecipientType.TO,new InternetAddress("dionisiobarrantes@gmail.com"));
-
-
-            //Transport t = session.getTransport("smtp");
+            System.out.println("[DEBUG_LOG] SendMailTLS: Iniciando Transport.send...");
             Transport.send(message);
-            //t.close();
-            System.out.println("Done");
+            System.out.println("[DEBUG_LOG] SendMailTLS: Transport.send completado con éxito");
 
-        } catch (MessagingException ex) {
-            System.out.println(
-                    "Connection Refused Exception as the given hostname and port are invalid : "
-                            + ex.getMessage());
+        } catch (Exception ex) {
+            System.err.println("[DEBUG_LOG] SendMailTLS: EXCEPCIÓN durante el proceso de envío:");
+            System.err.println("[DEBUG_LOG] Mensaje: " + ex.getMessage());
+            ex.printStackTrace();
+            if (ex instanceof MessagingException) throw (MessagingException)ex;
+            if (ex instanceof IOException) throw (IOException)ex;
+            throw new MessagingException("Error interno en SendMailTLS", ex);
         }
     }
 

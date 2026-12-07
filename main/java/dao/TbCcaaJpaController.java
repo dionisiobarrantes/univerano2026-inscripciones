@@ -5,6 +5,9 @@
 package dao;
 
 import entidades.TbCcaa;
+import entidades.TbCcaaPK;
+import jakarta.ejb.Stateless;
+import jakarta.persistence.EntityManager;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -31,8 +34,8 @@ public class TbCcaaJpaController implements Serializable {
  public TbCcaaJpaController(){
      this.emf = (jakarta.persistence.EntityManagerFactory) Persistence.createEntityManagerFactory("my_persistence_unit");
  };
-    
-    
+
+
     public TbCcaaJpaController(UserTransaction utx, EntityManagerFactory emf) {
         this.utx = utx;
         this.emf = emf;
@@ -57,9 +60,12 @@ public class TbCcaaJpaController implements Serializable {
             } catch (Exception re) {
                 throw new RollbackFailureException("An error occurred attempting to roll back the transaction.", re);
             }
-            if (findTbCcaa(tbCcaa.getIdCcaa()) != null) {
+
+            TbCcaaPK id = new TbCcaaPK(tbCcaa.getIdCcaa(), tbCcaa.getLocale());
+            if (findTbCcaa(id) != null) {
                 throw new PreexistingEntityException("TbCcaa " + tbCcaa + " already exists.", ex);
             }
+
             throw ex;
         } finally {
             if (em != null) {
@@ -83,7 +89,7 @@ public class TbCcaaJpaController implements Serializable {
             }
             String msg = ex.getLocalizedMessage();
             if (msg == null || msg.length() == 0) {
-                Integer id = tbCcaa.getIdCcaa();
+                TbCcaaPK id = new TbCcaaPK(tbCcaa.getIdCcaa(), tbCcaa.getLocale());
                 if (findTbCcaa(id) == null) {
                     throw new NonexistentEntityException("The tbCcaa with id " + id + " no longer exists.");
                 }
@@ -148,10 +154,40 @@ public class TbCcaaJpaController implements Serializable {
         }
     }
 
-    public TbCcaa findTbCcaa(Integer id) {
+    public TbCcaa findTbCcaa(TbCcaaPK id) {
         EntityManager em = getEntityManager();
         try {
             return em.find(TbCcaa.class, id);
+        } finally {
+            em.close();
+        }
+    }
+
+
+    public List<TbCcaa> findTbCcaaEntitiesByLocale(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbCcaa> query = em.createQuery(
+                    "SELECT t FROM TbCcaa t WHERE t.locale = :locale ORDER BY t.descCcaa",
+                    TbCcaa.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public TbCcaa findTbCcaaByIdCcaaAndLocale(Integer idCcaa, String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbCcaa> query = em.createQuery(
+                    "SELECT t FROM TbCcaa t WHERE t.idCcaa = :idCcaa AND t.locale = :locale",
+                    TbCcaa.class
+            );
+            query.setParameter("idCcaa", idCcaa);
+            query.setParameter("locale", locale);
+            return query.getResultStream().findFirst().orElse(null);
         } finally {
             em.close();
         }
@@ -171,23 +207,23 @@ public class TbCcaaJpaController implements Serializable {
     }
     public List<TbCcaa> findCCAATodas() {
         List<TbCcaa> listaCCAA;
-        try (EntityManager em = getEntityManager()) 
+        try (EntityManager em = getEntityManager())
         {
-            CriteriaBuilder cb=(CriteriaBuilder) em.getCriteriaBuilder();  
+            CriteriaBuilder cb=(CriteriaBuilder) em.getCriteriaBuilder();
             CriteriaQuery<TbCcaa> cq = cb.createQuery(TbCcaa.class);
-            Root<TbCcaa> usr;  
+            Root<TbCcaa> usr;
             usr = cq.from(TbCcaa.class);
             jakarta.persistence.Query q;
             q = (jakarta.persistence.Query) em.createQuery(cq);
-     
+
  //           String queryString ="SELECT t FROM TbCcaa t";
  //           TypedQuery<TbCcaa> q = (TypedQuery<TbCcaa>) getEntityManager().createQuery(queryString,TbCcaa.class);
             listaCCAA = q.getResultList();
-                    
 
-            
+
+
             return ( listaCCAA);
     }
-    }  
+    }
 
 }

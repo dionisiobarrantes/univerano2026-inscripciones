@@ -8,6 +8,7 @@ import dao.exceptions.NonexistentEntityException;
 import dao.exceptions.PreexistingEntityException;
 import dao.exceptions.RollbackFailureException;
 import entidades.TbModalidadEstancia;
+import entidades.TbModalidadEstanciaPK;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -56,7 +57,7 @@ public class TbModalidadEstanciaJpaController implements Serializable {
             } catch (Exception re) {
                 throw new RollbackFailureException("An error occurred attempting to roll back the transaction.", re);
             }
-            if (findTbModalidadEstancia(tbModalidadEstancia.getIdModalidadEstancia()) != null) {
+            if (findTbModalidadEstancia(new TbModalidadEstanciaPK(tbModalidadEstancia.getIdModalidadEstancia(), tbModalidadEstancia.getLocale())) != null) {
                 throw new PreexistingEntityException("TbModalidadEstancia " + tbModalidadEstancia + " already exists.", ex);
             }
             throw ex;
@@ -82,7 +83,7 @@ public class TbModalidadEstanciaJpaController implements Serializable {
             }
             String msg = ex.getLocalizedMessage();
             if (msg == null || msg.length() == 0) {
-                Integer id = tbModalidadEstancia.getIdModalidadEstancia();
+                TbModalidadEstanciaPK id = new TbModalidadEstanciaPK(tbModalidadEstancia.getIdModalidadEstancia(), tbModalidadEstancia.getLocale());
                 if (findTbModalidadEstancia(id) == null) {
                     throw new NonexistentEntityException("The tbModalidadEstancia with id " + id + " no longer exists.");
                 }
@@ -95,7 +96,7 @@ public class TbModalidadEstanciaJpaController implements Serializable {
         }
     }
 
-    public void destroy(Integer id) throws NonexistentEntityException, RollbackFailureException, Exception {
+    public void destroy(TbModalidadEstanciaPK id) throws NonexistentEntityException, RollbackFailureException, Exception {
         EntityManager em = null;
         try {
             utx.begin();
@@ -147,7 +148,7 @@ public class TbModalidadEstanciaJpaController implements Serializable {
         }
     }
 
-    public TbModalidadEstancia findTbModalidadEstancia(Integer id) {
+    public TbModalidadEstancia findTbModalidadEstancia(TbModalidadEstanciaPK id) {
         EntityManager em = getEntityManager();
         try {
             return em.find(TbModalidadEstancia.class, id);
@@ -168,22 +169,23 @@ public class TbModalidadEstanciaJpaController implements Serializable {
             em.close();
         }
     }
-   public List<TbModalidadEstancia> findAllVisibles() {
+   public List<TbModalidadEstancia> findAllVisibles(String locale) {
        
         try (EntityManager em = getEntityManager()) {
         
-jakarta.persistence.criteria.CriteriaQuery 
+        jakarta.persistence.criteria.CriteriaQuery 
          cq = em.getCriteriaBuilder().createQuery(TbModalidadEstancia.class);
         Root<TbModalidadEstancia> estancia = cq.from(TbModalidadEstancia.class);
         jakarta.persistence.criteria.CriteriaBuilder cb = em.getCriteriaBuilder();        
-        Short valor = 1;
+        Integer valor = 1;
         Predicate condicion1 = cb.equal(estancia.get("visible"), valor);
-        cq.where(condicion1);   
+        Predicate condicion2 = cb.equal(estancia.get("locale"), locale);
+        cq.where(cb.and(condicion1, condicion2));   
         cq.orderBy(cb.asc(estancia.get("descModalidadEstancia")));
         
-         return getEntityManager().createQuery(cq).getResultList();
+         return em.createQuery(cq).getResultList();
         }
-        }
+    }
         
    
   

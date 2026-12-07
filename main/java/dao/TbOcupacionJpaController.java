@@ -8,6 +8,7 @@ import dao.exceptions.NonexistentEntityException;
 import dao.exceptions.PreexistingEntityException;
 import dao.exceptions.RollbackFailureException;
 import entidades.TbOcupacion;
+import entidades.TbOcupacionPK;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -15,6 +16,7 @@ import java.io.Serializable;
 import jakarta.persistence.Query;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.Persistence;
+import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.UserTransaction;
@@ -53,7 +55,7 @@ public class TbOcupacionJpaController implements Serializable {
             } catch (Exception re) {
                 throw new RollbackFailureException("An error occurred attempting to roll back the transaction.", re);
             }
-            if (findTbOcupacion(tbOcupacion.getIdOcupacion()) != null) {
+            if (findTbOcupacion(new TbOcupacionPK(tbOcupacion.getIdOcupacion(), tbOcupacion.getLocale())) != null) {
                 throw new PreexistingEntityException("TbOcupacion " + tbOcupacion + " already exists.", ex);
             }
             throw ex;
@@ -79,7 +81,7 @@ public class TbOcupacionJpaController implements Serializable {
             }
             String msg = ex.getLocalizedMessage();
             if (msg == null || msg.length() == 0) {
-                Integer id = tbOcupacion.getIdOcupacion();
+                TbOcupacionPK id = new TbOcupacionPK(tbOcupacion.getIdOcupacion(), tbOcupacion.getLocale());
                 if (findTbOcupacion(id) == null) {
                     throw new NonexistentEntityException("The tbOcupacion with id " + id + " no longer exists.");
                 }
@@ -92,7 +94,7 @@ public class TbOcupacionJpaController implements Serializable {
         }
     }
 
-    public void destroy(Integer id) throws NonexistentEntityException, RollbackFailureException, Exception {
+    public void destroy(TbOcupacionPK id) throws NonexistentEntityException, RollbackFailureException, Exception {
         EntityManager em = null;
         try {
             utx.begin();
@@ -120,8 +122,18 @@ public class TbOcupacionJpaController implements Serializable {
         }
     }
 
-    public List<TbOcupacion> findTbOcupacionEntities() {
-        return findTbOcupacionEntities(true, -1, -1);
+    public List<TbOcupacion> findTbOcupacionEntities(String locale) {
+        EntityManager em = getEntityManager();
+        try {
+            TypedQuery<TbOcupacion> query = em.createQuery(
+                    "SELECT t FROM TbOcupacion t WHERE t.locale = :locale ORDER BY t.descOcupacion",
+                    TbOcupacion.class
+            );
+            query.setParameter("locale", locale);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
     }
 
     public List<TbOcupacion> findTbOcupacionEntities(int maxResults, int firstResult) {
@@ -144,7 +156,7 @@ public class TbOcupacionJpaController implements Serializable {
         }
     }
 
-    public TbOcupacion findTbOcupacion(Integer id) {
+    public TbOcupacion findTbOcupacion(TbOcupacionPK id) {
         EntityManager em = getEntityManager();
         try {
             return em.find(TbOcupacion.class, id);

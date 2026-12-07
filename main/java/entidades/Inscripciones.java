@@ -15,6 +15,7 @@ import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
 import java.util.Date;
 import jakarta.validation.constraints.NotNull;
@@ -178,6 +179,11 @@ public class Inscripciones implements Serializable {
     private Boolean lanzadera;
     @Column(name = "vacunacion")
     private Short vacunacion;
+
+    @Transient
+    private String captchaId;
+    @Transient
+    private String captchaInput;
 
     public Inscripciones() {
     }
@@ -510,6 +516,22 @@ public class Inscripciones implements Serializable {
 
     public void setVacunacion(Short vacunacion) {
         this.vacunacion = vacunacion;
+    }
+
+    public String getCaptchaId() {
+        return captchaId;
+    }
+
+    public void setCaptchaId(String captchaId) {
+        this.captchaId = captchaId;
+    }
+
+    public String getCaptchaInput() {
+        return captchaInput;
+    }
+
+    public void setCaptchaInput(String captchaInput) {
+        this.captchaInput = captchaInput;
     }
 
     @Override

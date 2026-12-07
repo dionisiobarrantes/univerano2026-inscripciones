@@ -141,7 +141,7 @@
                     <div class="field col-12 md:col-6">
                         <p:outputLabel value="#{msg.orientacion_alimentaria}" for="orientacionAlimentaria" style="display:block;"/>
                         <p:selectOneMenu required="true" id = "orientacionAlimentaria" value="#{newJSFManagedBean.inscripcionActual.orientacionAlimentaria}">               
-                            <f:selectItem itemLabel="Selecciona un valor ..." itemValue="#{null}" noSelectionOption="true"/>   
+                            <f:selectItem itemLabel="#{msg.seleccionaMenu}" itemValue="#{null}" noSelectionOption="true"/>
                             <f:selectItems value="#{newJSFManagedBean.muestraOrientacionAlimentaria()}" var ="oriali"
                                            itemLabel="#{oriali.descOrientacionAlimentaria}" 
                                            itemValue="#{oriali.idOrientacionAlimentaria}" />
@@ -186,7 +186,7 @@
                     <div class="field">
                         <p:outputLabel value="#{msg.ocupacion}" for="ocupacion" styleClass="block mb-1"/>
                         <p:selectOneMenu id = "ocupacion" value="#{newJSFManagedBean.inscripcionActual.ocupacion}">               
-                            <f:selectItem itemLabel="Selecciona un valor ..." itemValue="#{null}" noSelectionOption="true"/>   
+                            <f:selectItem itemLabel="#{msg.seleccionaMenu}" itemValue="#{null}" noSelectionOption="true"/>
                             <f:selectItems value="#{newJSFManagedBean.listaOcupaciones}" var ="c"
                                            itemLabel="#{c.descOcupacion}" 
                                            itemValue="#{c.idOcupacion}" />
@@ -201,7 +201,7 @@
                     <div class="field">
                         <p:outputLabel value="#{msg.organizacion} " for="organizacion" styleClass="block mb-1"/>
                         <p:selectOneMenu id= "organizacion" value="#{newJSFManagedBean.inscripcionActual.organizacion}">               
-                            <f:selectItem itemLabel="Selecciona un valor ..." itemValue="#{null}" noSelectionOption="true"/>  
+                            <f:selectItem itemLabel="#{msg.seleccionaMenu}" itemValue="#{null}" noSelectionOption="true"/>
                             <f:selectItems value="#{newJSFManagedBean.listaOrganizacion}" var ="organizacion"
                                            itemLabel="#{organizacion.descOrganizacion}" 
                                            itemValue="#{organizacion.idOrganizacion}" />
@@ -235,7 +235,7 @@
                 <div class="field col-12">
                     <p:outputLabel  style="font-weight:bold" value="#{msg.estancia}" for="modalidadEstancia" styleClass="block mb-1"/>
                     <p:selectOneMenu  required="true" id="modalidadEstancia" value="#{newJSFManagedBean.inscripcionActual.modalidadEstancia}" requiredMessage="La modalidad de estancia es obligatoria">
-                        <f:selectItem itemLabel="Selecciona un valor ..." itemValue="#{null}" noSelectionOption="true"/>   
+                        <f:selectItem itemLabel="#{msg.seleccionaMenu}" itemValue="#{null}" noSelectionOption="true"/>
                         <f:selectItems value="#{newJSFManagedBean.muestraModalidadEstancia()}" var ="mEstancia"
                                        itemLabel="#{mEstancia.descModalidadEstancia}" 
                                        itemValue="#{mEstancia.idModalidadEstancia}" />
